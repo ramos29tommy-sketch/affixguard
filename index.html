@@ -6,6 +6,7 @@
 <title>Build Your AffixGuard</title>
 <meta name="description" content="Design your own AffixGuard: pick your guard, your color and snap in your Affix Charms. Pre-orders open, ships after December 2026.">
 <link rel="icon" href="img/logo.png">
+<script data-goatcounter="https://affixguard.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
 <meta property="og:type" content="website">
 <meta property="og:title" content="Build Your AffixGuard">
 <meta property="og:description" content="Pick your guard, your color and snap in your charms. Pre-orders open, ships after December 2026.">
@@ -325,6 +326,19 @@
   const CHECKOUT_API = "https://affixguard-checkout.ramos29tommy.workers.dev";
   const SHIPPING = 10.99, CHARM_PRICE = 10.99;
 
+  // ---------- visit counter (GoatCounter: free, no cookies, no personal info) ----------
+  // Each step is counted once per visit, so the dashboard shows where people stop.
+  const seen = {};
+  function track(step, title) {
+    if (seen[step]) return; seen[step] = true;
+    const send = () => window.goatcounter.count({ path: step, title: title || step, event: true });
+    if (window.goatcounter && window.goatcounter.count) send();
+    else window.addEventListener("load", () => { if (window.goatcounter && window.goatcounter.count) send(); });
+  }
+  [[10, "stayed-10s", "Stayed 10+ seconds"], [30, "stayed-30s", "Stayed 30+ seconds"], [60, "stayed-60s", "Stayed 1+ minute"]]
+    .forEach(([sec, step, title]) => setTimeout(() => { if (!document.hidden) track(step, title); }, sec * 1000));
+  window.addEventListener("scroll", () => { if (window.scrollY > 400) track("scrolled-down", "Scrolled down the page"); }, { passive: true });
+
   const PRODUCTS = [
     { id: "elbow", name: "Elbow Guard",  desc: "Single guard",      price: 44.99, guards: ["elbow"], stripe: "AffixGuard Elbow Guard" },
     { id: "pair",  name: "Both (Pair)",  desc: "Elbow + Leg guard", price: 80.00, guards: ["elbow", "leg"], save: "Save $9.98", stripe: "AffixGuard Pair (Elbow + Leg Guard)" },
@@ -544,6 +558,7 @@
       : (state.product ? "Tap a charm below to snap it in. Tap it on the guard to remove it." : "Choose a guard to start.");
   }
   function selectProduct(id) {
+    track("1-picked-guard", "Step 1: picked a guard"); track("picked-" + id, "Picked: " + id);
     state.product = id;
     const use = guardsInUse();
     if (!use.includes(state.active)) state.active = use[0];
@@ -563,7 +578,7 @@
       if (other) { state.active = other; return addCharm(cid); }
       toast("All holes are full! Tap a charm on the guard to swap it."); return;
     }
-    slots[i] = cid; update();
+    slots[i] = cid; track("2-added-charm", "Step 2: added a charm"); update();
   }
   function removeCharm(g, i) { state.charms[g][i] = null; update(); }
   function totalCharms() { return guardsInUse().reduce((n, g) => n + state.charms[g].filter(Boolean).length, 0); }
@@ -635,7 +650,9 @@
     } catch { return false; }
   }
   async function preorder() {
+    track("3-pressed-preorder", "Step 3: pressed Pre-order");
     if (!$("#size").value) {
+      track("3b-asked-for-size", "Pressed Pre-order without a size");
       toast("Pick your size first 👇"); $("#size").scrollIntoView({ behavior: "smooth", block: "center" }); $("#size").focus(); return;
     }
     if (!CHECKOUT_API) { openChecklist(); return; }
@@ -650,8 +667,10 @@
       const data = await res.json();
       if (!res.ok || !data.url) throw new Error(data.error || "Checkout failed");
       saveDesign();
-      window.location.href = data.url;   // Stripe checkout with everything already in the cart
+      track("4-opened-checkout", "Step 4: sent to Stripe checkout");
+      setTimeout(() => { window.location.href = data.url; }, 150);   // Stripe checkout with everything already in the cart
     } catch (e) {
+      track("checkout-error", "Checkout program failed (backup list shown)");
       btn.innerHTML = label; btn.disabled = false;
       openChecklist();                  // backup: the old step-by-step list
     }
@@ -685,9 +704,14 @@
     try { await navigator.clipboard.writeText(designText()); toast("Design copied ✔"); }
     catch { toast("Select the text above and copy it"); }
   });
-  $("#go").addEventListener("click", goToStripe);
+  $("#go").addEventListener("click", () => { track("4-opened-checkout-backup", "Step 4: backup Stripe link"); goToStripe(); });
+  $("#size").addEventListener("change", () => track("picked-size", "Picked a size"));
+  $("#strap-swatches").addEventListener("click", () => track("changed-strap", "Changed strap color"));
+  $("#swatches").addEventListener("click", () => track("changed-color", "Changed guard color"));
 
   const order = new URLSearchParams(location.search).get("order");
+  if (order === "cancelled") track("left-checkout", "Came back from Stripe WITHOUT paying");
+  if (order === "thanks") track("5-paid", "Step 5: PAID (order placed)");
   if (order === "cancelled" && restoreDesign()) setTimeout(() => toast("Your design is still here ✔"), 300);
   if (order === "thanks") { try { localStorage.removeItem("ag-design"); } catch {} setTimeout(() => toast("Pre-order placed! Check your email 🛡️"), 300); }
   if (order) history.replaceState(null, "", location.pathname);
