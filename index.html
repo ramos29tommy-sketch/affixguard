@@ -340,9 +340,9 @@
   window.addEventListener("scroll", () => { if (window.scrollY > 400) track("scrolled-down", "Scrolled down the page"); }, { passive: true });
 
   const PRODUCTS = [
-    { id: "elbow", name: "Elbow Guard",  desc: "Single guard",      price: 50.00, guards: ["elbow"], stripe: "AffixGuard Elbow Guard" },
-    { id: "pair",  name: "Both (Pair)",  desc: "Elbow + Leg guard", price: 110.00, guards: ["elbow", "leg"], save: "Ships once: save $10.99", stripe: "AffixGuard Pair (Elbow + Leg Guard)" },
-    { id: "leg",   name: "Leg Guard",    desc: "Single guard",      price: 60.00, guards: ["leg"],   stripe: "AffixGuard Leg Guard" },
+    { id: "elbow", name: "Elbow Guard",  desc: "Single guard",      price: 55.00, guards: ["elbow"], stripe: "AffixGuard Elbow Guard" },
+    { id: "pair",  name: "Both (Pair)",  desc: "Elbow + Leg guard", price: 110.00, guards: ["elbow", "leg"], save: "Save $10 + ships once", stripe: "AffixGuard Pair (Elbow + Leg Guard)" },
+    { id: "leg",   name: "Leg Guard",    desc: "Single guard",      price: 65.00, guards: ["leg"],   stripe: "AffixGuard Leg Guard" },
   ];
   const COLORS = [
     { id: "black",  name: "Black",       fill: "#1b1b1e" },
@@ -565,7 +565,7 @@
       selectProduct.undo = id;
       track("auto-pair", "Picked both singles: switched to the Pair");
       id = "pair";
-      setTimeout(() => toast("Both guards = the Pair 🛡️ One order, one shipping. Only want one? Tap it again"), 50);
+      setTimeout(() => toast("Both guards = the Pair 🛡️ Save $10 + one shipping. Only want one? Tap it again"), 50);
     } else selectProduct.undo = null;
     track("1-picked-guard", "Step 1: picked a guard"); track("picked-" + id, "Picked: " + id);
     state.product = id;
