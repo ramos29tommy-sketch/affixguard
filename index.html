@@ -341,7 +341,7 @@
 
   const PRODUCTS = [
     { id: "elbow", name: "Elbow Guard",  desc: "Single guard",      price: 50.00, guards: ["elbow"], stripe: "AffixGuard Elbow Guard" },
-    { id: "pair",  name: "Both (Pair)",  desc: "Elbow + Leg guard", price: 110.00, guards: ["elbow", "leg"], stripe: "AffixGuard Pair (Elbow + Leg Guard)" },
+    { id: "pair",  name: "Both (Pair)",  desc: "Elbow + Leg guard", price: 110.00, guards: ["elbow", "leg"], save: "Ships once: save $10.99", stripe: "AffixGuard Pair (Elbow + Leg Guard)" },
     { id: "leg",   name: "Leg Guard",    desc: "Single guard",      price: 60.00, guards: ["leg"],   stripe: "AffixGuard Leg Guard" },
   ];
   const COLORS = [
@@ -558,6 +558,15 @@
       : (state.product ? "Tap a charm below to snap it in. Tap it on the guard to remove it." : "Choose a guard to start.");
   }
   function selectProduct(id) {
+    // Picking the other single guard while one is already chosen = both guards, so it becomes the Pair
+    // (one order, one shipping). Tapping it again right after switches to just that guard.
+    const singles = ["elbow", "leg"];
+    if (singles.includes(id) && singles.includes(state.product) && state.product !== id && selectProduct.undo !== id) {
+      selectProduct.undo = id;
+      track("auto-pair", "Picked both singles: switched to the Pair");
+      id = "pair";
+      setTimeout(() => toast("Both guards = the Pair 🛡️ One order, one shipping. Only want one? Tap it again"), 50);
+    } else selectProduct.undo = null;
     track("1-picked-guard", "Step 1: picked a guard"); track("picked-" + id, "Picked: " + id);
     state.product = id;
     const use = guardsInUse();
